@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fitness Tracker</title>
-
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css"
           integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"
@@ -13,9 +12,8 @@
             integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link rel="stylesheet" href="./style.css">
-
     <style>
-        body { color: #ddd; }
+        body { color: #ddd; padding-bottom: 40px; }
         .page-header { color: #fff; border-color: #555; }
         .panel { background-color: #444; border-color: #555; }
         .panel-heading { background-color: #555 !important; border-color: #666; color: #fff; }
@@ -27,316 +25,1301 @@
         .table-striped > tbody > tr:nth-of-type(even) { background-color: #3e3e3e; }
         .table > thead > tr > th { border-color: #555; color: #aaa; }
         .table > tbody > tr > td { border-color: #555; }
-        .btn-danger-sm { padding: 2px 8px; font-size: 12px; }
         #chart-container { background-color: #444; border-radius: 6px; padding: 16px; }
         .nav-back { margin-bottom: 20px; }
         label { color: #bbb; }
         select.form-control option { background-color: #555; }
-        .no-workouts { color: #888; text-align: center; padding: 20px; }
-        .badge-volume { background-color: #5bc0de; }
+        .no-data { color: #888; text-align: center; padding: 20px; }
+        .pr-badge { background-color: #f0ad4e; color: #333; padding: 2px 6px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-left: 6px; }
+        .nav-tabs { border-color: #555; margin-bottom: 20px; }
+        .nav-tabs > li > a { color: #aaa; border-color: transparent; }
+        .nav-tabs > li > a:hover { background-color: #4a4a4a; border-color: #555; color: #fff; }
+        .nav-tabs > li.active > a,
+        .nav-tabs > li.active > a:hover,
+        .nav-tabs > li.active > a:focus { background-color: #444; border-color: #555; border-bottom-color: #444; color: #fff; }
+        .tab-content { padding: 0; }
+        .cal-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+        .cal-header { text-align: center; color: #888; font-size: 12px; padding: 4px; }
+        .cal-day { background-color: #3e3e3e; min-height: 60px; padding: 4px; border-radius: 3px; font-size: 12px; cursor: pointer; }
+        .cal-day:hover { background-color: #4a4a4a; }
+        .cal-day.today { border: 1px solid #5bc0de; }
+        .cal-day.empty { background: transparent; cursor: default; }
+        .cal-day .day-num { font-weight: bold; color: #aaa; margin-bottom: 2px; }
+        .cal-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 1px; }
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cal-nav h4 { margin: 0; color: #fff; }
+        .template-exercise { background-color: #4a4a4a; border-radius: 4px; padding: 10px; margin-bottom: 8px; }
+        .template-exercise .remove-exercise { cursor: pointer; color: #d9534f; float: right; }
+        .sport-color { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+        .weekly-stat { text-align: center; padding: 15px; }
+        .weekly-stat .stat-value { font-size: 28px; font-weight: bold; color: #5bc0de; }
+        .weekly-stat .stat-label { color: #888; font-size: 13px; }
+        .weekly-stat .stat-diff { font-size: 13px; margin-top: 4px; }
+        .stat-diff.positive { color: #5cb85c; }
+        .stat-diff.negative { color: #d9534f; }
+        .pr-list-item { padding: 8px 12px; border-bottom: 1px solid #555; }
+        .pr-list-item:last-child { border-bottom: none; }
+        .day-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #444; border: 1px solid #666; border-radius: 8px; padding: 20px; z-index: 1050; min-width: 300px; max-width: 500px; }
+        .day-popup-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1040; }
+        .custom-sport-field { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .rpe-display { font-weight: bold; }
+        .rpe-1, .rpe-2, .rpe-3 { color: #5cb85c; }
+        .rpe-4, .rpe-5, .rpe-6 { color: #f0ad4e; }
+        .rpe-7, .rpe-8 { color: #e67e22; }
+        .rpe-9, .rpe-10 { color: #d9534f; }
+        .bulk-exercises { max-height: 400px; overflow-y: auto; }
     </style>
 </head>
 <body class="container">
 
     <div class="nav-back">
-        <a href="index.html">&larr; Zurück zur Startseite</a>
+        <a href="index.html">&larr; Zur&uuml;ck zur Startseite</a>
     </div>
 
     <div class="page-header">
-        <h1>Fitness Tracker <small style="color:#aaa">Workouts & Fortschritt</small></h1>
+        <h1>Fitness Tracker</h1>
     </div>
 
-    <!-- Workout erfassen -->
-    <div class="panel panel-default">
-        <div class="panel-heading"><strong>Workout hinzufügen</strong></div>
-        <div class="panel-body">
-            <form id="workout-form">
-                <div class="row">
-                    <div class="col-sm-4">
-                        <div class="form-group">
-                            <label>Übung</label>
-                            <input type="text" class="form-control" id="exercise" placeholder="z.B. Bankdrücken" required>
-                        </div>
-                    </div>
-                    <div class="col-sm-2">
-                        <div class="form-group">
-                            <label>Sets</label>
-                            <input type="number" class="form-control" id="sets" min="1" max="99" placeholder="3" required>
-                        </div>
-                    </div>
-                    <div class="col-sm-2">
-                        <div class="form-group">
-                            <label>Wiederholungen</label>
-                            <input type="number" class="form-control" id="reps" min="1" max="999" placeholder="10" required>
-                        </div>
-                    </div>
-                    <div class="col-sm-2">
-                        <div class="form-group">
-                            <label>Gewicht (kg)</label>
-                            <input type="number" class="form-control" id="weight" min="0" step="0.5" placeholder="60">
-                        </div>
-                    </div>
-                    <div class="col-sm-2">
-                        <div class="form-group">
-                            <label>Datum</label>
-                            <input type="date" class="form-control" id="date" required>
-                        </div>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Speichern</button>
-                <span id="save-feedback" class="text-success" style="margin-left:10px; display:none;">&#10003; Gespeichert!</span>
-            </form>
-        </div>
-    </div>
+    <!-- Tabs -->
+    <ul class="nav nav-tabs" id="main-tabs">
+        <li class="active"><a data-toggle="tab" href="#tab-log">Eintragen</a></li>
+        <li><a data-toggle="tab" href="#tab-templates">Vorlagen</a></li>
+        <li><a data-toggle="tab" href="#tab-calendar">Kalender</a></li>
+        <li><a data-toggle="tab" href="#tab-stats">Statistiken</a></li>
+        <li><a data-toggle="tab" href="#tab-records">Rekorde</a></li>
+        <li><a data-toggle="tab" href="#tab-settings">Sportarten</a></li>
+    </ul>
 
-    <!-- Statistik / Chart -->
-    <div class="panel panel-default">
-        <div class="panel-heading"><strong>Fortschritts-Chart</strong></div>
-        <div class="panel-body">
-            <div class="row" style="margin-bottom:12px;">
-                <div class="col-sm-4">
-                    <label>Übung auswählen</label>
-                    <select class="form-control" id="chart-exercise">
-                        <option value="">-- Übung wählen --</option>
-                    </select>
-                </div>
-                <div class="col-sm-4">
-                    <label>Anzeigen</label>
-                    <select class="form-control" id="chart-metric">
-                        <option value="weight">Gewicht (kg)</option>
-                        <option value="volume">Volumen (Sets × Wdh × kg)</option>
-                        <option value="reps">Wiederholungen</option>
-                    </select>
+    <div class="tab-content">
+
+        <!-- ==================== TAB: EINTRAGEN ==================== -->
+        <div id="tab-log" class="tab-pane active">
+
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Workout hinzuf&uuml;gen</strong></div>
+                <div class="panel-body">
+                    <!-- Vorlage laden -->
+                    <div class="row" style="margin-bottom: 15px;">
+                        <div class="col-sm-4">
+                            <label>Vorlage laden (optional)</label>
+                            <select class="form-control" id="load-template">
+                                <option value="">-- Ohne Vorlage --</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-2" style="padding-top:25px;">
+                            <button class="btn btn-info btn-sm" id="btn-load-template">Laden</button>
+                        </div>
+                    </div>
+                    <hr style="border-color:#555;">
+
+                    <!-- Sportart -->
+                    <div class="row">
+                        <div class="col-sm-3">
+                            <div class="form-group">
+                                <label>Sportart</label>
+                                <select class="form-control" id="sport-select"></select>
+                            </div>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group">
+                                <label>Datum</label>
+                                <input type="date" class="form-control" id="log-date" required>
+                            </div>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group">
+                                <label>RPE (1-10)</label>
+                                <input type="number" class="form-control" id="log-rpe" min="1" max="10" placeholder="7">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamische Felder (Einzel-Eintrag) -->
+                    <div id="single-entry-fields"></div>
+
+                    <!-- Bulk-Eintrag (Vorlage) -->
+                    <div id="bulk-entry" style="display:none;">
+                        <h4 style="color:#fff;">Übungen</h4>
+                        <div class="bulk-exercises" id="bulk-exercises"></div>
+                    </div>
+
+                    <!-- Notiz -->
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>Notiz (optional)</label>
+                                <textarea class="form-control" id="log-note" rows="2" placeholder="z.B. Heute sehr gut gef&uuml;hlt..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-save-workout">Speichern</button>
+                    <span id="save-feedback" class="text-success" style="margin-left:10px; display:none;">&#10003; Gespeichert!</span>
                 </div>
             </div>
-            <div id="chart-container">
-                <canvas id="progressChart"></canvas>
-            </div>
-            <p id="no-chart-data" class="no-workouts" style="display:none;">Keine Daten für diese Übung vorhanden.</p>
-        </div>
-    </div>
 
-    <!-- Workout-Historie -->
-    <div class="panel panel-default">
-        <div class="panel-heading">
-            <strong>Workout-Historie</strong>
-            <button class="btn btn-xs btn-danger pull-right" id="clear-all" style="margin-top:-2px;">Alle löschen</button>
+            <!-- Historie -->
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <strong>Workout-Historie</strong>
+                    <button class="btn btn-xs btn-danger pull-right" id="clear-all">Alle l&ouml;schen</button>
+                </div>
+                <div class="panel-body" style="padding:0;">
+                    <div id="no-workouts" class="no-data">Noch keine Workouts erfasst.</div>
+                    <div style="overflow-x:auto;">
+                        <table class="table table-striped" id="history-table" style="margin-bottom:0; display:none;">
+                            <thead>
+                                <tr>
+                                    <th>Datum</th>
+                                    <th>Sportart</th>
+                                    <th>Details</th>
+                                    <th>RPE</th>
+                                    <th>Notiz</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="panel-body" style="padding:0;">
-            <div id="no-workouts" class="no-workouts" style="display:none;">Noch keine Workouts erfasst.</div>
-            <table class="table table-striped" id="history-table" style="margin-bottom:0;">
-                <thead>
-                    <tr>
-                        <th>Datum</th>
-                        <th>Übung</th>
-                        <th>Sets</th>
-                        <th>Wdh</th>
-                        <th>Gewicht</th>
-                        <th>Volumen</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody id="history-body"></tbody>
-            </table>
+
+        <!-- ==================== TAB: VORLAGEN ==================== -->
+        <div id="tab-templates" class="tab-pane">
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Workout-Vorlage erstellen</strong></div>
+                <div class="panel-body">
+                    <div class="row">
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>Vorlagen-Name</label>
+                                <input type="text" class="form-control" id="tpl-name" placeholder="z.B. Push Day">
+                            </div>
+                        </div>
+                        <div class="col-sm-3">
+                            <div class="form-group">
+                                <label>Sportart</label>
+                                <select class="form-control" id="tpl-sport"></select>
+                            </div>
+                        </div>
+                    </div>
+                    <h4 style="color:#fff;">&Uuml;bungen / Einheiten</h4>
+                    <div id="tpl-exercises"></div>
+                    <button class="btn btn-sm btn-default" id="tpl-add-exercise" style="margin-bottom:15px;">+ &Uuml;bung hinzuf&uuml;gen</button>
+                    <br>
+                    <button class="btn btn-primary" id="tpl-save">Vorlage speichern</button>
+                    <span id="tpl-feedback" class="text-success" style="margin-left:10px; display:none;">&#10003; Gespeichert!</span>
+                </div>
+            </div>
+
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Gespeicherte Vorlagen</strong></div>
+                <div class="panel-body" id="tpl-list">
+                    <div class="no-data">Keine Vorlagen vorhanden.</div>
+                </div>
+            </div>
         </div>
+
+        <!-- ==================== TAB: KALENDER ==================== -->
+        <div id="tab-calendar" class="tab-pane">
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Trainingskalender</strong></div>
+                <div class="panel-body">
+                    <div class="cal-nav">
+                        <button class="btn btn-sm btn-default" id="cal-prev">&larr;</button>
+                        <h4 id="cal-title"></h4>
+                        <button class="btn btn-sm btn-default" id="cal-next">&rarr;</button>
+                    </div>
+                    <div class="cal-month" id="cal-grid"></div>
+                </div>
+            </div>
+
+            <!-- Wöchentliche Distanz -->
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>W&ouml;chentliche Distanz</strong></div>
+                <div class="panel-body">
+                    <div class="row" id="weekly-distance"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: STATISTIKEN ==================== -->
+        <div id="tab-stats" class="tab-pane">
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Fortschritts-Charts</strong></div>
+                <div class="panel-body">
+                    <div class="row" style="margin-bottom:12px;">
+                        <div class="col-sm-4">
+                            <label>Sportart</label>
+                            <select class="form-control" id="chart-sport"></select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label>&Uuml;bung / Metrik</label>
+                            <select class="form-control" id="chart-exercise">
+                                <option value="">-- W&auml;hlen --</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label>Anzeigen</label>
+                            <select class="form-control" id="chart-metric"></select>
+                        </div>
+                    </div>
+                    <div id="chart-container">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RPE Verlauf -->
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>RPE-Verlauf</strong></div>
+                <div class="panel-body">
+                    <div id="rpe-chart-container" style="background:#444; border-radius:6px; padding:16px;">
+                        <canvas id="rpeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: REKORDE ==================== -->
+        <div id="tab-records" class="tab-pane">
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Pers&ouml;nliche Rekorde</strong></div>
+                <div class="panel-body" id="pr-list">
+                    <div class="no-data">Noch keine Rekorde vorhanden.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: SPORTARTEN ==================== -->
+        <div id="tab-settings" class="tab-pane">
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Sportarten verwalten</strong></div>
+                <div class="panel-body">
+                    <h4 style="color:#fff;">Vorhandene Sportarten</h4>
+                    <div id="sports-list"></div>
+                    <hr style="border-color:#555;">
+                    <h4 style="color:#fff;">Neue Sportart hinzuf&uuml;gen</h4>
+                    <div class="row">
+                        <div class="col-sm-3">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" class="form-control" id="new-sport-name" placeholder="z.B. Schwimmen">
+                            </div>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group">
+                                <label>Farbe</label>
+                                <input type="color" class="form-control" id="new-sport-color" value="#17a2b8" style="height:34px; padding:2px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <label>Felder ausw&auml;hlen</label><br>
+                            <label class="checkbox-inline"><input type="checkbox" id="field-duration" checked> Dauer</label>
+                            <label class="checkbox-inline"><input type="checkbox" id="field-distance"> Distanz (km)</label>
+                            <label class="checkbox-inline"><input type="checkbox" id="field-exercise"> &Uuml;bung/Sets/Wdh</label>
+                            <label class="checkbox-inline"><input type="checkbox" id="field-session-name"> Session-Name</label>
+                        </div>
+                    </div>
+                    <br>
+                    <button class="btn btn-primary" id="btn-add-sport">Sportart hinzuf&uuml;gen</button>
+                    <span id="sport-feedback" class="text-success" style="margin-left:10px; display:none;">&#10003; Hinzugef&uuml;gt!</span>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /tab-content -->
+
+    <!-- Day popup (Kalender) -->
+    <div id="day-popup-overlay" class="day-popup-overlay" style="display:none;"></div>
+    <div id="day-popup" class="day-popup" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h4 id="popup-title" style="margin:0; color:#fff;"></h4>
+            <button class="btn btn-xs btn-default" id="popup-close">&times;</button>
+        </div>
+        <div id="popup-content"></div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'fitness_workouts';
-        let chart = null;
+    (function() {
+        'use strict';
 
-        function loadWorkouts() {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        // ==================== STORAGE ====================
+        const KEYS = {
+            workouts: 'ft_workouts',
+            templates: 'ft_templates',
+            sports: 'ft_sports'
+        };
+
+        function load(key) { return JSON.parse(localStorage.getItem(key) || '[]'); }
+        function save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+
+        // ==================== DEFAULT SPORTS ====================
+        const DEFAULT_SPORTS = [
+            { id: 'calisthenics', name: 'Calisthenics', color: '#5cb85c', fields: ['exercise', 'duration'], builtin: true },
+            { id: 'laufen', name: 'Laufen', color: '#5bc0de', fields: ['distance', 'duration'], builtin: true },
+            { id: 'radfahren', name: 'Radfahren', color: '#f0ad4e', fields: ['distance', 'duration'], builtin: true },
+            { id: 'yoga', name: 'Yoga', color: '#d4a0e8', fields: ['session-name', 'duration'], builtin: true },
+            { id: 'fussball', name: 'Fu\u00dfball', color: '#e74c3c', fields: ['duration'], builtin: true },
+            { id: 'klettern', name: 'Klettern', color: '#e67e22', fields: ['duration'], builtin: true }
+        ];
+
+        function getSports() {
+            let sports = load(KEYS.sports);
+            if (sports.length === 0) {
+                sports = DEFAULT_SPORTS;
+                save(KEYS.sports, sports);
+            }
+            return sports;
         }
 
-        function saveWorkouts(workouts) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+        function getSportById(id) {
+            return getSports().find(s => s.id === id);
         }
 
-        function formatDate(dateStr) {
-            const [y, m, d] = dateStr.split('-');
-            return `${d}.${m}.${y}`;
+        // ==================== UTILITIES ====================
+        function esc(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
+        function fmtDate(d) {
+            const [y, m, day] = d.split('-');
+            return `${day}.${m}.${y}`;
+        }
+
+        function today() { return new Date().toISOString().split('T')[0]; }
+
+        function paceFromDistTime(km, minutes) {
+            if (!km || km <= 0) return null;
+            const pace = minutes / km;
+            const m = Math.floor(pace);
+            const s = Math.round((pace - m) * 60);
+            return `${m}:${s.toString().padStart(2, '0')} min/km`;
+        }
+
+        function speedFromDistTime(km, minutes) {
+            if (!minutes || minutes <= 0) return null;
+            return (km / (minutes / 60)).toFixed(1) + ' km/h';
+        }
+
+        function durationToMin(str) {
+            if (!str) return 0;
+            if (typeof str === 'number') return str;
+            const parts = String(str).split(':');
+            if (parts.length === 2) return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+            return parseFloat(str) || 0;
+        }
+
+        function showFeedback(id) {
+            const el = document.getElementById(id);
+            el.style.display = 'inline';
+            setTimeout(() => el.style.display = 'none', 2000);
+        }
+
+        // ==================== SPORT FIELDS RENDERING ====================
+        function renderSportFields(containerId, sport, values) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+            if (!sport) return;
+            const v = values || {};
+
+            let html = '<div class="row">';
+
+            if (sport.fields.includes('session-name')) {
+                html += `<div class="col-sm-4"><div class="form-group">
+                    <label>Session-Name</label>
+                    <input type="text" class="form-control sport-field" data-field="sessionName" value="${esc(v.sessionName || '')}" placeholder="z.B. Morgenroutine">
+                </div></div>`;
+            }
+
+            if (sport.fields.includes('exercise')) {
+                html += `<div class="col-sm-3"><div class="form-group">
+                    <label>&Uuml;bung</label>
+                    <input type="text" class="form-control sport-field" data-field="exercise" value="${esc(v.exercise || '')}" placeholder="z.B. Liegest&uuml;tze">
+                </div></div>`;
+                html += `<div class="col-sm-1"><div class="form-group">
+                    <label>Sets</label>
+                    <input type="number" class="form-control sport-field" data-field="sets" min="1" value="${v.sets || ''}" placeholder="3">
+                </div></div>`;
+                html += `<div class="col-sm-2"><div class="form-group">
+                    <label>Wiederholungen</label>
+                    <input type="number" class="form-control sport-field" data-field="reps" min="1" value="${v.reps || ''}" placeholder="10">
+                </div></div>`;
+            }
+
+            if (sport.fields.includes('distance')) {
+                html += `<div class="col-sm-2"><div class="form-group">
+                    <label>Distanz (km)</label>
+                    <input type="number" class="form-control sport-field" data-field="distance" step="0.1" min="0" value="${v.distance || ''}" placeholder="5.0">
+                </div></div>`;
+            }
+
+            if (sport.fields.includes('duration')) {
+                html += `<div class="col-sm-2"><div class="form-group">
+                    <label>Dauer (min)</label>
+                    <input type="number" class="form-control sport-field" data-field="duration" min="1" value="${v.duration || ''}" placeholder="30">
+                </div></div>`;
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // ==================== SPORT SELECT POPULATION ====================
+        function populateSportSelects() {
+            const sports = getSports();
+            ['sport-select', 'tpl-sport', 'chart-sport'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const cur = sel.value;
+                sel.innerHTML = '';
+                sports.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = s.name;
+                    if (s.id === cur) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            });
+        }
+
+        // ==================== TAB: EINTRAGEN ====================
+        let bulkMode = false;
+        let bulkExercises = [];
+
+        function onSportChange() {
+            const sport = getSportById(document.getElementById('sport-select').value);
+            if (!bulkMode) {
+                renderSportFields('single-entry-fields', sport);
+            }
+            document.getElementById('single-entry-fields').style.display = bulkMode ? 'none' : '';
+            document.getElementById('bulk-entry').style.display = bulkMode ? '' : 'none';
+        }
+
+        function collectSingleEntry() {
+            const sportId = document.getElementById('sport-select').value;
+            const sport = getSportById(sportId);
+            const data = { sport: sportId, date: document.getElementById('log-date').value };
+            const rpe = parseInt(document.getElementById('log-rpe').value);
+            if (rpe >= 1 && rpe <= 10) data.rpe = rpe;
+            const note = document.getElementById('log-note').value.trim();
+            if (note) data.note = note;
+
+            document.querySelectorAll('#single-entry-fields .sport-field').forEach(input => {
+                const field = input.getAttribute('data-field');
+                const val = input.value.trim();
+                if (val) data[field] = isNaN(val) ? val : parseFloat(val);
+            });
+
+            // Auto-compute pace/speed
+            if (sport.fields.includes('distance') && sport.fields.includes('duration') && data.distance && data.duration) {
+                if (sportId === 'laufen') data.pace = paceFromDistTime(data.distance, data.duration);
+                if (sportId === 'radfahren') data.speed = speedFromDistTime(data.distance, data.duration);
+            }
+
+            return data;
+        }
+
+        function saveSingleWorkout() {
+            const data = collectSingleEntry();
+            if (!data.date) return alert('Bitte Datum eingeben.');
+            const workouts = load(KEYS.workouts);
+            workouts.push(data);
+            save(KEYS.workouts, workouts);
+            checkForPR(data, workouts);
+            showFeedback('save-feedback');
+            document.getElementById('log-rpe').value = '';
+            document.getElementById('log-note').value = '';
+            onSportChange();
+            renderHistory();
+        }
+
+        function saveBulkWorkout() {
+            const date = document.getElementById('log-date').value;
+            if (!date) return alert('Bitte Datum eingeben.');
+            const sportId = document.getElementById('sport-select').value;
+            const rpe = parseInt(document.getElementById('log-rpe').value);
+            const note = document.getElementById('log-note').value.trim();
+            const workouts = load(KEYS.workouts);
+
+            document.querySelectorAll('#bulk-exercises .bulk-exercise-item').forEach(row => {
+                const data = { sport: sportId, date };
+                if (rpe >= 1 && rpe <= 10) data.rpe = rpe;
+                if (note) data.note = note;
+                row.querySelectorAll('.sport-field').forEach(input => {
+                    const field = input.getAttribute('data-field');
+                    const val = input.value.trim();
+                    if (val) data[field] = isNaN(val) ? val : parseFloat(val);
+                });
+                workouts.push(data);
+                checkForPR(data, workouts);
+            });
+
+            save(KEYS.workouts, workouts);
+            showFeedback('save-feedback');
+            bulkMode = false;
+            bulkExercises = [];
+            document.getElementById('load-template').value = '';
+            document.getElementById('log-rpe').value = '';
+            document.getElementById('log-note').value = '';
+            onSportChange();
+            renderHistory();
+        }
+
+        document.getElementById('btn-save-workout').addEventListener('click', function() {
+            if (bulkMode) saveBulkWorkout();
+            else saveSingleWorkout();
+        });
+
+        document.getElementById('sport-select').addEventListener('change', function() {
+            bulkMode = false;
+            document.getElementById('load-template').value = '';
+            onSportChange();
+        });
+
+        // Load template
+        document.getElementById('btn-load-template').addEventListener('click', function() {
+            const tplId = document.getElementById('load-template').value;
+            if (!tplId) { bulkMode = false; onSportChange(); return; }
+            const templates = load(KEYS.templates);
+            const tpl = templates.find(t => t.id === tplId);
+            if (!tpl) return;
+
+            document.getElementById('sport-select').value = tpl.sport;
+            bulkMode = true;
+            onSportChange();
+
+            const container = document.getElementById('bulk-exercises');
+            container.innerHTML = '';
+            const sport = getSportById(tpl.sport);
+
+            tpl.exercises.forEach((ex, i) => {
+                const div = document.createElement('div');
+                div.className = 'bulk-exercise-item template-exercise';
+                let html = `<strong style="color:#fff;">${i + 1}.</strong> `;
+
+                if (sport.fields.includes('exercise')) {
+                    html += `<div class="row" style="margin-top:6px;">
+                        <div class="col-sm-3"><input type="text" class="form-control sport-field" data-field="exercise" value="${esc(ex.exercise || '')}"></div>
+                        <div class="col-sm-2"><input type="number" class="form-control sport-field" data-field="sets" value="${ex.sets || ''}" placeholder="Sets"></div>
+                        <div class="col-sm-2"><input type="number" class="form-control sport-field" data-field="reps" value="${ex.reps || ''}" placeholder="Wdh"></div>
+                    </div>`;
+                }
+                if (sport.fields.includes('session-name')) {
+                    html += `<div class="row" style="margin-top:6px;">
+                        <div class="col-sm-4"><input type="text" class="form-control sport-field" data-field="sessionName" value="${esc(ex.sessionName || '')}" placeholder="Session-Name"></div>
+                        <div class="col-sm-2"><input type="number" class="form-control sport-field" data-field="duration" value="${ex.duration || ''}" placeholder="Dauer (min)"></div>
+                    </div>`;
+                }
+                if (ex.restBetweenSets) html += `<small style="color:#888;">Pause zwischen Sets: ${ex.restBetweenSets}s</small> `;
+                if (ex.restAfter) html += `<small style="color:#888;">Pause danach: ${ex.restAfter}s</small>`;
+
+                div.innerHTML = html;
+                container.appendChild(div);
+            });
+        });
+
+        // Template dropdown update
+        function updateTemplateSelect() {
+            const sel = document.getElementById('load-template');
+            sel.innerHTML = '<option value="">-- Ohne Vorlage --</option>';
+            load(KEYS.templates).forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                const sport = getSportById(t.sport);
+                opt.textContent = `${t.name} (${sport ? sport.name : t.sport})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        // History
         function renderHistory() {
-            const workouts = loadWorkouts();
+            const workouts = load(KEYS.workouts);
             const tbody = document.getElementById('history-body');
             const noMsg = document.getElementById('no-workouts');
+            const table = document.getElementById('history-table');
             tbody.innerHTML = '';
 
             if (workouts.length === 0) {
                 noMsg.style.display = 'block';
-                document.getElementById('history-table').style.display = 'none';
+                table.style.display = 'none';
                 return;
             }
             noMsg.style.display = 'none';
-            document.getElementById('history-table').style.display = '';
+            table.style.display = '';
 
-            // Neueste zuerst
             [...workouts].reverse().forEach((w, i) => {
                 const realIndex = workouts.length - 1 - i;
-                const volume = w.weight ? (w.sets * w.reps * w.weight).toFixed(1) : '-';
+                const sport = getSportById(w.sport);
+                const sportName = sport ? sport.name : w.sport;
+                const color = sport ? sport.color : '#888';
+                let details = [];
+                if (w.exercise) details.push(`${esc(w.exercise)}: ${w.sets || '?'}x${w.reps || '?'}`);
+                if (w.sessionName) details.push(esc(w.sessionName));
+                if (w.distance) details.push(`${w.distance} km`);
+                if (w.duration) details.push(`${w.duration} min`);
+                if (w.pace) details.push(w.pace);
+                if (w.speed) details.push(w.speed);
+
+                const rpeHtml = w.rpe ? `<span class="rpe-display rpe-${w.rpe}">${w.rpe}</span>` : '-';
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>${formatDate(w.date)}</td>
-                    <td>${escapeHtml(w.exercise)}</td>
-                    <td>${w.sets}</td>
-                    <td>${w.reps}</td>
-                    <td>${w.weight ? w.weight + ' kg' : '-'}</td>
-                    <td>${volume !== '-' ? volume + ' kg' : '-'}</td>
-                    <td><button class="btn btn-danger btn-xs btn-danger-sm" data-index="${realIndex}">&#x2715;</button></td>
+                    <td>${fmtDate(w.date)}</td>
+                    <td><span class="sport-color" style="background:${color}"></span>${esc(sportName)}</td>
+                    <td>${details.join(' | ')}</td>
+                    <td>${rpeHtml}</td>
+                    <td>${esc(w.note || '')}</td>
+                    <td><button class="btn btn-danger btn-xs" data-del="${realIndex}">&times;</button></td>
                 `;
                 tbody.appendChild(row);
             });
         }
 
-        function getUniqueExercises() {
-            const workouts = loadWorkouts();
-            return [...new Set(workouts.map(w => w.exercise))].sort();
+        document.getElementById('history-body').addEventListener('click', function(e) {
+            const btn = e.target.closest('[data-del]');
+            if (!btn) return;
+            const workouts = load(KEYS.workouts);
+            workouts.splice(parseInt(btn.getAttribute('data-del')), 1);
+            save(KEYS.workouts, workouts);
+            renderHistory();
+        });
+
+        document.getElementById('clear-all').addEventListener('click', function() {
+            if (confirm('Alle Workouts wirklich l\u00f6schen?')) {
+                save(KEYS.workouts, []);
+                renderHistory();
+            }
+        });
+
+        // ==================== TAB: VORLAGEN ====================
+        function addTemplateExerciseRow(values) {
+            const sportId = document.getElementById('tpl-sport').value;
+            const sport = getSportById(sportId);
+            const container = document.getElementById('tpl-exercises');
+            const div = document.createElement('div');
+            div.className = 'template-exercise';
+            const v = values || {};
+            let html = '<span class="remove-exercise">&times;</span>';
+
+            if (sport && sport.fields.includes('exercise')) {
+                html += `<div class="row">
+                    <div class="col-sm-3"><label>&Uuml;bung</label><input type="text" class="form-control tpl-field" data-field="exercise" value="${esc(v.exercise || '')}"></div>
+                    <div class="col-sm-2"><label>Sets</label><input type="number" class="form-control tpl-field" data-field="sets" value="${v.sets || ''}"></div>
+                    <div class="col-sm-2"><label>Wdh</label><input type="number" class="form-control tpl-field" data-field="reps" value="${v.reps || ''}"></div>
+                    <div class="col-sm-2"><label>Pause Sets (s)</label><input type="number" class="form-control tpl-field" data-field="restBetweenSets" value="${v.restBetweenSets || ''}" placeholder="60"></div>
+                    <div class="col-sm-2"><label>Pause danach (s)</label><input type="number" class="form-control tpl-field" data-field="restAfter" value="${v.restAfter || ''}" placeholder="90"></div>
+                </div>`;
+            }
+            if (sport && sport.fields.includes('session-name')) {
+                html += `<div class="row">
+                    <div class="col-sm-4"><label>Session-Name</label><input type="text" class="form-control tpl-field" data-field="sessionName" value="${esc(v.sessionName || '')}"></div>
+                    <div class="col-sm-2"><label>Dauer (min)</label><input type="number" class="form-control tpl-field" data-field="duration" value="${v.duration || ''}"></div>
+                </div>`;
+            }
+
+            div.innerHTML = html;
+            div.querySelector('.remove-exercise').addEventListener('click', () => div.remove());
+            container.appendChild(div);
         }
 
-        function updateExerciseSelect() {
-            const sel = document.getElementById('chart-exercise');
-            const current = sel.value;
-            sel.innerHTML = '<option value="">-- Übung wählen --</option>';
-            getUniqueExercises().forEach(ex => {
-                const opt = document.createElement('option');
-                opt.value = ex;
-                opt.textContent = ex;
-                if (ex === current) opt.selected = true;
-                sel.appendChild(opt);
+        document.getElementById('tpl-add-exercise').addEventListener('click', () => addTemplateExerciseRow());
+        document.getElementById('tpl-sport').addEventListener('change', () => {
+            document.getElementById('tpl-exercises').innerHTML = '';
+        });
+
+        document.getElementById('tpl-save').addEventListener('click', function() {
+            const name = document.getElementById('tpl-name').value.trim();
+            if (!name) return alert('Bitte Vorlagen-Name eingeben.');
+            const sportId = document.getElementById('tpl-sport').value;
+            const exercises = [];
+
+            document.querySelectorAll('#tpl-exercises .template-exercise').forEach(row => {
+                const ex = {};
+                row.querySelectorAll('.tpl-field').forEach(input => {
+                    const val = input.value.trim();
+                    if (val) ex[input.getAttribute('data-field')] = isNaN(val) ? val : parseFloat(val);
+                });
+                if (Object.keys(ex).length > 0) exercises.push(ex);
+            });
+
+            if (exercises.length === 0) return alert('Mindestens eine \u00dcbung hinzuf\u00fcgen.');
+
+            const templates = load(KEYS.templates);
+            templates.push({ id: Date.now().toString(), name, sport: sportId, exercises });
+            save(KEYS.templates, templates);
+            showFeedback('tpl-feedback');
+            document.getElementById('tpl-name').value = '';
+            document.getElementById('tpl-exercises').innerHTML = '';
+            renderTemplateList();
+            updateTemplateSelect();
+        });
+
+        function renderTemplateList() {
+            const container = document.getElementById('tpl-list');
+            const templates = load(KEYS.templates);
+            if (templates.length === 0) {
+                container.innerHTML = '<div class="no-data">Keine Vorlagen vorhanden.</div>';
+                return;
+            }
+            container.innerHTML = '';
+            templates.forEach((t, i) => {
+                const sport = getSportById(t.sport);
+                const div = document.createElement('div');
+                div.style.cssText = 'background:#4a4a4a; border-radius:4px; padding:12px; margin-bottom:8px;';
+
+                let exList = t.exercises.map(ex => {
+                    let parts = [];
+                    if (ex.exercise) parts.push(`${esc(ex.exercise)}: ${ex.sets || '?'}x${ex.reps || '?'}`);
+                    if (ex.sessionName) parts.push(esc(ex.sessionName));
+                    if (ex.duration) parts.push(`${ex.duration} min`);
+                    if (ex.restBetweenSets) parts.push(`Pause Sets: ${ex.restBetweenSets}s`);
+                    if (ex.restAfter) parts.push(`Pause danach: ${ex.restAfter}s`);
+                    return parts.join(' | ');
+                }).join('<br>');
+
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <strong style="color:#fff;">${esc(t.name)}</strong>
+                            <span class="sport-color" style="background:${sport ? sport.color : '#888'}"></span>
+                            <small style="color:#888;">${sport ? sport.name : t.sport}</small>
+                        </div>
+                        <button class="btn btn-xs btn-danger" data-del-tpl="${i}">&times;</button>
+                    </div>
+                    <div style="margin-top:6px; font-size:13px; color:#aaa;">${exList}</div>
+                `;
+                container.appendChild(div);
+            });
+
+            container.addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-del-tpl]');
+                if (!btn) return;
+                const templates = load(KEYS.templates);
+                templates.splice(parseInt(btn.getAttribute('data-del-tpl')), 1);
+                save(KEYS.templates, templates);
+                renderTemplateList();
+                updateTemplateSelect();
             });
         }
 
-        function renderChart() {
-            const exercise = document.getElementById('chart-exercise').value;
-            const metric = document.getElementById('chart-metric').value;
-            const noData = document.getElementById('no-chart-data');
-            const container = document.getElementById('chart-container');
+        // ==================== TAB: KALENDER ====================
+        let calYear, calMonth;
 
-            if (!exercise) {
-                if (chart) { chart.destroy(); chart = null; }
-                noData.style.display = 'none';
+        function initCalendar() {
+            const now = new Date();
+            calYear = now.getFullYear();
+            calMonth = now.getMonth();
+            renderCalendar();
+        }
+
+        const MONTH_NAMES = ['Januar','Februar','M\u00e4rz','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+        const DAY_NAMES = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+
+        function renderCalendar() {
+            document.getElementById('cal-title').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+            const grid = document.getElementById('cal-grid');
+            grid.innerHTML = '';
+
+            DAY_NAMES.forEach(d => {
+                const div = document.createElement('div');
+                div.className = 'cal-header';
+                div.textContent = d;
+                grid.appendChild(div);
+            });
+
+            const firstDay = new Date(calYear, calMonth, 1);
+            let startDay = firstDay.getDay() - 1;
+            if (startDay < 0) startDay = 6;
+
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const todayStr = today();
+            const workouts = load(KEYS.workouts);
+
+            // Group workouts by date
+            const byDate = {};
+            workouts.forEach(w => {
+                if (!byDate[w.date]) byDate[w.date] = [];
+                byDate[w.date].push(w);
+            });
+
+            for (let i = 0; i < startDay; i++) {
+                const div = document.createElement('div');
+                div.className = 'cal-day empty';
+                grid.appendChild(div);
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const div = document.createElement('div');
+                div.className = 'cal-day' + (dateStr === todayStr ? ' today' : '');
+                div.setAttribute('data-date', dateStr);
+
+                let html = `<div class="day-num">${d}</div>`;
+                if (byDate[dateStr]) {
+                    const sportIds = [...new Set(byDate[dateStr].map(w => w.sport))];
+                    sportIds.forEach(sid => {
+                        const sport = getSportById(sid);
+                        if (sport) html += `<span class="cal-dot" style="background:${sport.color}" title="${sport.name}"></span>`;
+                    });
+                }
+                div.innerHTML = html;
+                grid.appendChild(div);
+            }
+
+            renderWeeklyDistance();
+        }
+
+        document.getElementById('cal-prev').addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); });
+        document.getElementById('cal-next').addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); });
+
+        // Day popup
+        document.getElementById('cal-grid').addEventListener('click', function(e) {
+            const dayEl = e.target.closest('.cal-day:not(.empty)');
+            if (!dayEl) return;
+            const date = dayEl.getAttribute('data-date');
+            const workouts = load(KEYS.workouts).filter(w => w.date === date);
+            if (workouts.length === 0) return;
+
+            document.getElementById('popup-title').textContent = fmtDate(date);
+            const content = document.getElementById('popup-content');
+            content.innerHTML = '';
+
+            workouts.forEach(w => {
+                const sport = getSportById(w.sport);
+                let details = [];
+                if (w.exercise) details.push(`${esc(w.exercise)}: ${w.sets||'?'}x${w.reps||'?'}`);
+                if (w.sessionName) details.push(esc(w.sessionName));
+                if (w.distance) details.push(`${w.distance} km`);
+                if (w.duration) details.push(`${w.duration} min`);
+                if (w.pace) details.push(w.pace);
+                if (w.speed) details.push(w.speed);
+
+                const div = document.createElement('div');
+                div.className = 'pr-list-item';
+                div.innerHTML = `
+                    <span class="sport-color" style="background:${sport ? sport.color : '#888'}"></span>
+                    <strong>${sport ? sport.name : w.sport}</strong>
+                    ${w.rpe ? `<span class="rpe-display rpe-${w.rpe}"> RPE ${w.rpe}</span>` : ''}
+                    <br><small style="color:#aaa;">${details.join(' | ')}</small>
+                    ${w.note ? `<br><small style="color:#888;">${esc(w.note)}</small>` : ''}
+                `;
+                content.appendChild(div);
+            });
+
+            document.getElementById('day-popup').style.display = 'block';
+            document.getElementById('day-popup-overlay').style.display = 'block';
+        });
+
+        document.getElementById('popup-close').addEventListener('click', closePopup);
+        document.getElementById('day-popup-overlay').addEventListener('click', closePopup);
+        function closePopup() {
+            document.getElementById('day-popup').style.display = 'none';
+            document.getElementById('day-popup-overlay').style.display = 'none';
+        }
+
+        // Weekly distance
+        function renderWeeklyDistance() {
+            const container = document.getElementById('weekly-distance');
+            const workouts = load(KEYS.workouts);
+            const now = new Date();
+            const startOfWeek = new Date(now);
+            const day = startOfWeek.getDay();
+            startOfWeek.setDate(startOfWeek.getDate() - (day === 0 ? 6 : day - 1));
+            startOfWeek.setHours(0, 0, 0, 0);
+
+            const prevWeekStart = new Date(startOfWeek);
+            prevWeekStart.setDate(prevWeekStart.getDate() - 7);
+
+            function weekDist(sport, start) {
+                const end = new Date(start);
+                end.setDate(end.getDate() + 7);
+                return workouts
+                    .filter(w => w.sport === sport && w.distance && w.date >= start.toISOString().split('T')[0] && w.date < end.toISOString().split('T')[0])
+                    .reduce((sum, w) => sum + (w.distance || 0), 0);
+            }
+
+            let html = '';
+            ['laufen', 'radfahren'].forEach(sportId => {
+                const sport = getSportById(sportId);
+                if (!sport) return;
+                const curr = weekDist(sportId, startOfWeek);
+                const prev = weekDist(sportId, prevWeekStart);
+                let diffHtml = '';
+                if (prev > 0) {
+                    const pct = ((curr - prev) / prev * 100).toFixed(0);
+                    const cls = pct >= 0 ? 'positive' : 'negative';
+                    diffHtml = `<div class="stat-diff ${cls}">${pct >= 0 ? '+' : ''}${pct}% vs. Vorwoche</div>`;
+                }
+                html += `<div class="col-sm-6"><div class="weekly-stat">
+                    <span class="sport-color" style="background:${sport.color}"></span><strong>${sport.name}</strong>
+                    <div class="stat-value">${curr.toFixed(1)} km</div>
+                    <div class="stat-label">diese Woche</div>
+                    ${diffHtml}
+                </div></div>`;
+            });
+
+            container.innerHTML = html || '<div class="col-sm-12 no-data">Keine Distanz-Sportarten vorhanden.</div>';
+        }
+
+        // ==================== TAB: STATISTIKEN ====================
+        let mainChart = null;
+        let rpeChart = null;
+
+        function updateChartOptions() {
+            const sportId = document.getElementById('chart-sport').value;
+            const sport = getSportById(sportId);
+            const exSel = document.getElementById('chart-exercise');
+            const metricSel = document.getElementById('chart-metric');
+
+            exSel.innerHTML = '';
+            metricSel.innerHTML = '';
+
+            if (!sport) return;
+
+            if (sport.fields.includes('exercise')) {
+                const exercises = [...new Set(load(KEYS.workouts).filter(w => w.sport === sportId && w.exercise).map(w => w.exercise))].sort();
+                exSel.innerHTML = '<option value="">-- \u00dcbung w\u00e4hlen --</option>';
+                exercises.forEach(ex => {
+                    const opt = document.createElement('option');
+                    opt.value = ex;
+                    opt.textContent = ex;
+                    exSel.appendChild(opt);
+                });
+                metricSel.innerHTML = '<option value="reps">Wiederholungen</option><option value="sets">Sets</option><option value="volume">Volumen (Sets\u00d7Wdh)</option>';
+            } else if (sport.fields.includes('distance')) {
+                exSel.innerHTML = '<option value="_all">Alle Eintr\u00e4ge</option>';
+                if (sportId === 'laufen') {
+                    metricSel.innerHTML = '<option value="pace_num">Pace (min/km)</option><option value="distance">Distanz (km)</option><option value="duration">Dauer (min)</option>';
+                } else {
+                    metricSel.innerHTML = '<option value="speed_num">Geschwindigkeit (km/h)</option><option value="distance">Distanz (km)</option><option value="duration">Dauer (min)</option>';
+                }
+            } else if (sport.fields.includes('session-name')) {
+                exSel.innerHTML = '<option value="_all">Alle Sessions</option>';
+                metricSel.innerHTML = '<option value="duration">Dauer (min)</option>';
+            } else {
+                exSel.innerHTML = '<option value="_all">Alle Eintr\u00e4ge</option>';
+                metricSel.innerHTML = '<option value="duration">Dauer (min)</option>';
+            }
+        }
+
+        function renderMainChart() {
+            const sportId = document.getElementById('chart-sport').value;
+            const exerciseVal = document.getElementById('chart-exercise').value;
+            const metric = document.getElementById('chart-metric').value;
+            const sport = getSportById(sportId);
+
+            if (!sport || !exerciseVal || !metric) {
+                if (mainChart) { mainChart.destroy(); mainChart = null; }
                 return;
             }
 
-            const workouts = loadWorkouts()
-                .filter(w => w.exercise === exercise)
-                .sort((a, b) => a.date.localeCompare(b.date));
+            let workouts = load(KEYS.workouts).filter(w => w.sport === sportId);
+            if (exerciseVal !== '_all') workouts = workouts.filter(w => w.exercise === exerciseVal);
+            workouts.sort((a, b) => a.date.localeCompare(b.date));
 
             if (workouts.length === 0) {
-                noData.style.display = 'block';
-                container.style.display = 'none';
-                if (chart) { chart.destroy(); chart = null; }
+                if (mainChart) { mainChart.destroy(); mainChart = null; }
                 return;
             }
 
-            noData.style.display = 'none';
-            container.style.display = 'block';
-
-            const labels = workouts.map(w => formatDate(w.date));
+            const labels = workouts.map(w => fmtDate(w.date));
             let data, yLabel;
 
-            if (metric === 'weight') {
-                data = workouts.map(w => w.weight || 0);
-                yLabel = 'Gewicht (kg)';
-            } else if (metric === 'volume') {
-                data = workouts.map(w => w.weight ? +(w.sets * w.reps * w.weight).toFixed(1) : 0);
-                yLabel = 'Volumen (kg)';
-            } else {
-                data = workouts.map(w => w.reps);
-                yLabel = 'Wiederholungen';
+            switch (metric) {
+                case 'reps': data = workouts.map(w => w.reps || 0); yLabel = 'Wiederholungen'; break;
+                case 'sets': data = workouts.map(w => w.sets || 0); yLabel = 'Sets'; break;
+                case 'volume': data = workouts.map(w => (w.sets || 0) * (w.reps || 0)); yLabel = 'Volumen'; break;
+                case 'distance': data = workouts.map(w => w.distance || 0); yLabel = 'Distanz (km)'; break;
+                case 'duration': data = workouts.map(w => w.duration || 0); yLabel = 'Dauer (min)'; break;
+                case 'pace_num':
+                    data = workouts.map(w => (w.distance && w.duration) ? +(w.duration / w.distance).toFixed(2) : 0);
+                    yLabel = 'Pace (min/km)';
+                    break;
+                case 'speed_num':
+                    data = workouts.map(w => (w.distance && w.duration) ? +(w.distance / (w.duration / 60)).toFixed(1) : 0);
+                    yLabel = 'Geschwindigkeit (km/h)';
+                    break;
+                default: data = workouts.map(() => 0); yLabel = '';
             }
 
             const ctx = document.getElementById('progressChart').getContext('2d');
-            if (chart) chart.destroy();
-            chart = new Chart(ctx, {
+            if (mainChart) mainChart.destroy();
+            mainChart = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels,
                     datasets: [{
-                        label: `${exercise} – ${yLabel}`,
+                        label: yLabel,
                         data,
-                        borderColor: '#5bc0de',
-                        backgroundColor: 'rgba(91,192,222,0.15)',
-                        pointBackgroundColor: '#5bc0de',
+                        borderColor: sport.color,
+                        backgroundColor: sport.color + '25',
+                        pointBackgroundColor: sport.color,
                         tension: 0.3,
                         fill: true
                     }]
                 },
                 options: {
                     responsive: true,
-                    plugins: {
-                        legend: { labels: { color: '#ddd' } }
-                    },
+                    plugins: { legend: { labels: { color: '#ddd' } } },
                     scales: {
                         x: { ticks: { color: '#aaa' }, grid: { color: '#555' } },
-                        y: { ticks: { color: '#aaa' }, grid: { color: '#555' }, title: { display: true, text: yLabel, color: '#aaa' } }
+                        y: { ticks: { color: '#aaa' }, grid: { color: '#555' }, title: { display: true, text: yLabel, color: '#aaa' }, reverse: metric === 'pace_num' }
                     }
                 }
             });
         }
 
-        function escapeHtml(str) {
-            return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        function renderRPEChart() {
+            const workouts = load(KEYS.workouts).filter(w => w.rpe).sort((a, b) => a.date.localeCompare(b.date));
+            const ctx = document.getElementById('rpeChart').getContext('2d');
+
+            if (rpeChart) rpeChart.destroy();
+            if (workouts.length === 0) { return; }
+
+            // Group by sport
+            const sportGroups = {};
+            workouts.forEach(w => {
+                if (!sportGroups[w.sport]) sportGroups[w.sport] = [];
+                sportGroups[w.sport].push(w);
+            });
+
+            const allDates = [...new Set(workouts.map(w => w.date))].sort();
+            const labels = allDates.map(d => fmtDate(d));
+            const datasets = [];
+
+            Object.keys(sportGroups).forEach(sportId => {
+                const sport = getSportById(sportId);
+                const dateMap = {};
+                sportGroups[sportId].forEach(w => {
+                    if (!dateMap[w.date]) dateMap[w.date] = [];
+                    dateMap[w.date].push(w.rpe);
+                });
+                const data = allDates.map(d => {
+                    if (!dateMap[d]) return null;
+                    return +(dateMap[d].reduce((a, b) => a + b, 0) / dateMap[d].length).toFixed(1);
+                });
+                datasets.push({
+                    label: sport ? sport.name : sportId,
+                    data,
+                    borderColor: sport ? sport.color : '#888',
+                    pointBackgroundColor: sport ? sport.color : '#888',
+                    tension: 0.3,
+                    spanGaps: true
+                });
+            });
+
+            rpeChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#ddd' } } },
+                    scales: {
+                        x: { ticks: { color: '#aaa' }, grid: { color: '#555' } },
+                        y: { min: 1, max: 10, ticks: { color: '#aaa', stepSize: 1 }, grid: { color: '#555' }, title: { display: true, text: 'RPE', color: '#aaa' } }
+                    }
+                }
+            });
         }
 
-        // Datum-Feld auf heute setzen
-        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('chart-sport').addEventListener('change', () => { updateChartOptions(); renderMainChart(); });
+        document.getElementById('chart-exercise').addEventListener('change', renderMainChart);
+        document.getElementById('chart-metric').addEventListener('change', renderMainChart);
 
-        // Workout speichern
-        document.getElementById('workout-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const workout = {
-                exercise: document.getElementById('exercise').value.trim(),
-                sets: parseInt(document.getElementById('sets').value),
-                reps: parseInt(document.getElementById('reps').value),
-                weight: parseFloat(document.getElementById('weight').value) || null,
-                date: document.getElementById('date').value
-            };
-            const workouts = loadWorkouts();
-            workouts.push(workout);
-            saveWorkouts(workouts);
-            this.reset();
-            document.getElementById('date').value = new Date().toISOString().split('T')[0];
-            const feedback = document.getElementById('save-feedback');
-            feedback.style.display = 'inline';
-            setTimeout(() => feedback.style.display = 'none', 2000);
-            renderHistory();
-            updateExerciseSelect();
-            renderChart();
-        });
+        // ==================== TAB: REKORDE ====================
+        function checkForPR(newEntry, allWorkouts) {
+            const sport = getSportById(newEntry.sport);
+            if (!sport) return;
 
-        // Einzelnes Workout löschen
-        document.getElementById('history-body').addEventListener('click', function(e) {
-            if (e.target.matches('button[data-index]')) {
-                const idx = parseInt(e.target.getAttribute('data-index'));
-                const workouts = loadWorkouts();
-                workouts.splice(idx, 1);
-                saveWorkouts(workouts);
-                renderHistory();
-                updateExerciseSelect();
-                renderChart();
+            let isPR = false;
+            const prev = allWorkouts.filter(w => w.sport === newEntry.sport && w !== newEntry);
+
+            if (sport.fields.includes('exercise') && newEntry.exercise && newEntry.reps) {
+                const prevMax = prev.filter(w => w.exercise === newEntry.exercise).reduce((max, w) => Math.max(max, w.reps || 0), 0);
+                if (newEntry.reps > prevMax && prevMax > 0) isPR = true;
             }
-        });
-
-        // Alle löschen
-        document.getElementById('clear-all').addEventListener('click', function() {
-            if (confirm('Alle Workouts wirklich löschen?')) {
-                saveWorkouts([]);
-                renderHistory();
-                updateExerciseSelect();
-                renderChart();
+            if (sport.fields.includes('distance') && newEntry.distance) {
+                const prevMax = prev.filter(w => w.sport === newEntry.sport).reduce((max, w) => Math.max(max, w.distance || 0), 0);
+                if (newEntry.distance > prevMax && prevMax > 0) isPR = true;
             }
+            if (newEntry.sport === 'laufen' && newEntry.distance && newEntry.duration) {
+                const pace = newEntry.duration / newEntry.distance;
+                const prevBest = prev.filter(w => w.distance && w.duration).reduce((best, w) => Math.min(best, w.duration / w.distance), Infinity);
+                if (pace < prevBest && prevBest !== Infinity) isPR = true;
+            }
+
+            if (isPR) {
+                setTimeout(() => alert('Neuer pers\u00f6nlicher Rekord! \ud83c\udfc6'), 100);
+            }
+        }
+
+        function renderPRs() {
+            const container = document.getElementById('pr-list');
+            const workouts = load(KEYS.workouts);
+            if (workouts.length === 0) {
+                container.innerHTML = '<div class="no-data">Noch keine Rekorde vorhanden.</div>';
+                return;
+            }
+
+            const prs = [];
+            const sports = getSports();
+
+            sports.forEach(sport => {
+                const sportWorkouts = workouts.filter(w => w.sport === sport.id);
+                if (sportWorkouts.length === 0) return;
+
+                if (sport.fields.includes('exercise')) {
+                    const exercises = [...new Set(sportWorkouts.filter(w => w.exercise).map(w => w.exercise))];
+                    exercises.forEach(ex => {
+                        const exWorkouts = sportWorkouts.filter(w => w.exercise === ex);
+                        const maxReps = exWorkouts.reduce((best, w) => (!best || (w.reps || 0) > (best.reps || 0)) ? w : best, null);
+                        if (maxReps && maxReps.reps) {
+                            prs.push({ sport, title: `${ex} - Max Wiederholungen`, value: `${maxReps.reps} Wdh (${maxReps.sets || '?'} Sets)`, date: maxReps.date });
+                        }
+                        const maxVolume = exWorkouts.reduce((best, w) => {
+                            const vol = (w.sets || 0) * (w.reps || 0);
+                            const bestVol = best ? (best.sets || 0) * (best.reps || 0) : 0;
+                            return vol > bestVol ? w : best;
+                        }, null);
+                        if (maxVolume) {
+                            prs.push({ sport, title: `${ex} - Max Volumen`, value: `${(maxVolume.sets||0) * (maxVolume.reps||0)} (${maxVolume.sets}x${maxVolume.reps})`, date: maxVolume.date });
+                        }
+                    });
+                }
+
+                if (sport.fields.includes('distance')) {
+                    const maxDist = sportWorkouts.reduce((best, w) => (!best || (w.distance || 0) > (best.distance || 0)) ? w : best, null);
+                    if (maxDist && maxDist.distance) {
+                        prs.push({ sport, title: `${sport.name} - Weiteste Distanz`, value: `${maxDist.distance} km`, date: maxDist.date });
+                    }
+                    if (sport.id === 'laufen') {
+                        const bestPace = sportWorkouts.filter(w => w.distance && w.duration).reduce((best, w) => {
+                            const pace = w.duration / w.distance;
+                            const bestPace = best ? best.duration / best.distance : Infinity;
+                            return pace < bestPace ? w : best;
+                        }, null);
+                        if (bestPace) {
+                            prs.push({ sport, title: 'Laufen - Beste Pace', value: paceFromDistTime(bestPace.distance, bestPace.duration), date: bestPace.date });
+                        }
+                    }
+                    if (sport.id === 'radfahren') {
+                        const bestSpeed = sportWorkouts.filter(w => w.distance && w.duration).reduce((best, w) => {
+                            const spd = w.distance / (w.duration / 60);
+                            const bestSpd = best ? best.distance / (best.duration / 60) : 0;
+                            return spd > bestSpd ? w : best;
+                        }, null);
+                        if (bestSpeed) {
+                            prs.push({ sport, title: 'Radfahren - H\u00f6chste Geschwindigkeit', value: speedFromDistTime(bestSpeed.distance, bestSpeed.duration), date: bestSpeed.date });
+                        }
+                    }
+                }
+
+                if (sport.fields.includes('duration')) {
+                    const longest = sportWorkouts.reduce((best, w) => (!best || (w.duration || 0) > (best.duration || 0)) ? w : best, null);
+                    if (longest && longest.duration) {
+                        prs.push({ sport, title: `${sport.name} - L\u00e4ngste Session`, value: `${longest.duration} min`, date: longest.date });
+                    }
+                }
+            });
+
+            if (prs.length === 0) {
+                container.innerHTML = '<div class="no-data">Noch keine Rekorde vorhanden.</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            prs.forEach(pr => {
+                const div = document.createElement('div');
+                div.className = 'pr-list-item';
+                div.innerHTML = `
+                    <span class="sport-color" style="background:${pr.sport.color}"></span>
+                    <strong>${esc(pr.title)}</strong>
+                    <span class="pr-badge">${esc(pr.value)}</span>
+                    <small style="color:#888; margin-left:8px;">${fmtDate(pr.date)}</small>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ==================== TAB: SPORTARTEN ====================
+        function renderSportsList() {
+            const container = document.getElementById('sports-list');
+            const sports = getSports();
+            container.innerHTML = '';
+
+            sports.forEach(s => {
+                const div = document.createElement('div');
+                div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-bottom:1px solid #555;';
+                div.innerHTML = `
+                    <div>
+                        <span class="sport-color" style="background:${s.color}"></span>
+                        <strong>${esc(s.name)}</strong>
+                        <small style="color:#888; margin-left:8px;">${s.fields.join(', ')}</small>
+                    </div>
+                    ${!s.builtin ? `<button class="btn btn-xs btn-danger" data-del-sport="${s.id}">&times;</button>` : '<small style="color:#666;">Standard</small>'}
+                `;
+                container.appendChild(div);
+            });
+
+            container.addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-del-sport]');
+                if (!btn) return;
+                const id = btn.getAttribute('data-del-sport');
+                const sports = getSports().filter(s => s.id !== id);
+                save(KEYS.sports, sports);
+                renderSportsList();
+                populateSportSelects();
+            });
+        }
+
+        document.getElementById('btn-add-sport').addEventListener('click', function() {
+            const name = document.getElementById('new-sport-name').value.trim();
+            if (!name) return alert('Bitte Name eingeben.');
+
+            const fields = [];
+            if (document.getElementById('field-exercise').checked) fields.push('exercise');
+            if (document.getElementById('field-session-name').checked) fields.push('session-name');
+            if (document.getElementById('field-distance').checked) fields.push('distance');
+            if (document.getElementById('field-duration').checked) fields.push('duration');
+
+            if (fields.length === 0) return alert('Mindestens ein Feld ausw\u00e4hlen.');
+
+            const sports = getSports();
+            const id = name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now();
+            sports.push({ id, name, color: document.getElementById('new-sport-color').value, fields, builtin: false });
+            save(KEYS.sports, sports);
+
+            document.getElementById('new-sport-name').value = '';
+            showFeedback('sport-feedback');
+            renderSportsList();
+            populateSportSelects();
         });
 
-        // Chart aktualisieren bei Auswahl
-        document.getElementById('chart-exercise').addEventListener('change', renderChart);
-        document.getElementById('chart-metric').addEventListener('change', renderChart);
+        // ==================== TAB CHANGE EVENTS ====================
+        $('a[data-toggle="tab"]').on('shown.bs.tab', function(e) {
+            const target = $(e.target).attr('href');
+            if (target === '#tab-calendar') { renderCalendar(); }
+            if (target === '#tab-stats') { updateChartOptions(); renderMainChart(); renderRPEChart(); }
+            if (target === '#tab-records') { renderPRs(); }
+            if (target === '#tab-settings') { renderSportsList(); }
+            if (target === '#tab-templates') { renderTemplateList(); }
+        });
 
-        // Initial rendern
+        // ==================== INIT ====================
+        document.getElementById('log-date').value = today();
+        populateSportSelects();
+        onSportChange();
         renderHistory();
-        updateExerciseSelect();
+        updateTemplateSelect();
+        initCalendar();
+        renderSportsList();
+
+    })();
     </script>
 </body>
 </html>
