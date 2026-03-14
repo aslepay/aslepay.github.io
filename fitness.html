@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Tracker</title>
+
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css"
+          integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <script src="https://code.jquery.com/jquery-3.3.1.min.js"
+            integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8=" crossorigin="anonymous"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"
+            integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="./style.css">
+
+    <style>
+        body { color: #ddd; }
+        .page-header { color: #fff; border-color: #555; }
+        .panel { background-color: #444; border-color: #555; }
+        .panel-heading { background-color: #555 !important; border-color: #666; color: #fff; }
+        .panel-body { color: #ddd; }
+        .form-control { background-color: #555; border-color: #666; color: #eee; }
+        .form-control:focus { background-color: #5a5a5a; border-color: #888; color: #fff; box-shadow: none; }
+        .table { color: #ddd; }
+        .table-striped > tbody > tr:nth-of-type(odd) { background-color: #4a4a4a; }
+        .table-striped > tbody > tr:nth-of-type(even) { background-color: #3e3e3e; }
+        .table > thead > tr > th { border-color: #555; color: #aaa; }
+        .table > tbody > tr > td { border-color: #555; }
+        .btn-danger-sm { padding: 2px 8px; font-size: 12px; }
+        #chart-container { background-color: #444; border-radius: 6px; padding: 16px; }
+        .nav-back { margin-bottom: 20px; }
+        label { color: #bbb; }
+        select.form-control option { background-color: #555; }
+        .no-workouts { color: #888; text-align: center; padding: 20px; }
+        .badge-volume { background-color: #5bc0de; }
+    </style>
+</head>
+<body class="container">
+
+    <div class="nav-back">
+        <a href="index.html">&larr; Zurück zur Startseite</a>
+    </div>
+
+    <div class="page-header">
+        <h1>Fitness Tracker <small style="color:#aaa">Workouts & Fortschritt</small></h1>
+    </div>
+
+    <!-- Workout erfassen -->
+    <div class="panel panel-default">
+        <div class="panel-heading"><strong>Workout hinzufügen</strong></div>
+        <div class="panel-body">
+            <form id="workout-form">
+                <div class="row">
+                    <div class="col-sm-4">
+                        <div class="form-group">
+                            <label>Übung</label>
+                            <input type="text" class="form-control" id="exercise" placeholder="z.B. Bankdrücken" required>
+                        </div>
+                    </div>
+                    <div class="col-sm-2">
+                        <div class="form-group">
+                            <label>Sets</label>
+                            <input type="number" class="form-control" id="sets" min="1" max="99" placeholder="3" required>
+                        </div>
+                    </div>
+                    <div class="col-sm-2">
+                        <div class="form-group">
+                            <label>Wiederholungen</label>
+                            <input type="number" class="form-control" id="reps" min="1" max="999" placeholder="10" required>
+                        </div>
+                    </div>
+                    <div class="col-sm-2">
+                        <div class="form-group">
+                            <label>Gewicht (kg)</label>
+                            <input type="number" class="form-control" id="weight" min="0" step="0.5" placeholder="60">
+                        </div>
+                    </div>
+                    <div class="col-sm-2">
+                        <div class="form-group">
+                            <label>Datum</label>
+                            <input type="date" class="form-control" id="date" required>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Speichern</button>
+                <span id="save-feedback" class="text-success" style="margin-left:10px; display:none;">&#10003; Gespeichert!</span>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistik / Chart -->
+    <div class="panel panel-default">
+        <div class="panel-heading"><strong>Fortschritts-Chart</strong></div>
+        <div class="panel-body">
+            <div class="row" style="margin-bottom:12px;">
+                <div class="col-sm-4">
+                    <label>Übung auswählen</label>
+                    <select class="form-control" id="chart-exercise">
+                        <option value="">-- Übung wählen --</option>
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <label>Anzeigen</label>
+                    <select class="form-control" id="chart-metric">
+                        <option value="weight">Gewicht (kg)</option>
+                        <option value="volume">Volumen (Sets × Wdh × kg)</option>
+                        <option value="reps">Wiederholungen</option>
+                    </select>
+                </div>
+            </div>
+            <div id="chart-container">
+                <canvas id="progressChart"></canvas>
+            </div>
+            <p id="no-chart-data" class="no-workouts" style="display:none;">Keine Daten für diese Übung vorhanden.</p>
+        </div>
+    </div>
+
+    <!-- Workout-Historie -->
+    <div class="panel panel-default">
+        <div class="panel-heading">
+            <strong>Workout-Historie</strong>
+            <button class="btn btn-xs btn-danger pull-right" id="clear-all" style="margin-top:-2px;">Alle löschen</button>
+        </div>
+        <div class="panel-body" style="padding:0;">
+            <div id="no-workouts" class="no-workouts" style="display:none;">Noch keine Workouts erfasst.</div>
+            <table class="table table-striped" id="history-table" style="margin-bottom:0;">
+                <thead>
+                    <tr>
+                        <th>Datum</th>
+                        <th>Übung</th>
+                        <th>Sets</th>
+                        <th>Wdh</th>
+                        <th>Gewicht</th>
+                        <th>Volumen</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'fitness_workouts';
+        let chart = null;
+
+        function loadWorkouts() {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        }
+
+        function saveWorkouts(workouts) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+        }
+
+        function formatDate(dateStr) {
+            const [y, m, d] = dateStr.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        function renderHistory() {
+            const workouts = loadWorkouts();
+            const tbody = document.getElementById('history-body');
+            const noMsg = document.getElementById('no-workouts');
+            tbody.innerHTML = '';
+
+            if (workouts.length === 0) {
+                noMsg.style.display = 'block';
+                document.getElementById('history-table').style.display = 'none';
+                return;
+            }
+            noMsg.style.display = 'none';
+            document.getElementById('history-table').style.display = '';
+
+            // Neueste zuerst
+            [...workouts].reverse().forEach((w, i) => {
+                const realIndex = workouts.length - 1 - i;
+                const volume = w.weight ? (w.sets * w.reps * w.weight).toFixed(1) : '-';
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDate(w.date)}</td>
+                    <td>${escapeHtml(w.exercise)}</td>
+                    <td>${w.sets}</td>
+                    <td>${w.reps}</td>
+                    <td>${w.weight ? w.weight + ' kg' : '-'}</td>
+                    <td>${volume !== '-' ? volume + ' kg' : '-'}</td>
+                    <td><button class="btn btn-danger btn-xs btn-danger-sm" data-index="${realIndex}">&#x2715;</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function getUniqueExercises() {
+            const workouts = loadWorkouts();
+            return [...new Set(workouts.map(w => w.exercise))].sort();
+        }
+
+        function updateExerciseSelect() {
+            const sel = document.getElementById('chart-exercise');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">-- Übung wählen --</option>';
+            getUniqueExercises().forEach(ex => {
+                const opt = document.createElement('option');
+                opt.value = ex;
+                opt.textContent = ex;
+                if (ex === current) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        function renderChart() {
+            const exercise = document.getElementById('chart-exercise').value;
+            const metric = document.getElementById('chart-metric').value;
+            const noData = document.getElementById('no-chart-data');
+            const container = document.getElementById('chart-container');
+
+            if (!exercise) {
+                if (chart) { chart.destroy(); chart = null; }
+                noData.style.display = 'none';
+                return;
+            }
+
+            const workouts = loadWorkouts()
+                .filter(w => w.exercise === exercise)
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            if (workouts.length === 0) {
+                noData.style.display = 'block';
+                container.style.display = 'none';
+                if (chart) { chart.destroy(); chart = null; }
+                return;
+            }
+
+            noData.style.display = 'none';
+            container.style.display = 'block';
+
+            const labels = workouts.map(w => formatDate(w.date));
+            let data, yLabel;
+
+            if (metric === 'weight') {
+                data = workouts.map(w => w.weight || 0);
+                yLabel = 'Gewicht (kg)';
+            } else if (metric === 'volume') {
+                data = workouts.map(w => w.weight ? +(w.sets * w.reps * w.weight).toFixed(1) : 0);
+                yLabel = 'Volumen (kg)';
+            } else {
+                data = workouts.map(w => w.reps);
+                yLabel = 'Wiederholungen';
+            }
+
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: `${exercise} – ${yLabel}`,
+                        data,
+                        borderColor: '#5bc0de',
+                        backgroundColor: 'rgba(91,192,222,0.15)',
+                        pointBackgroundColor: '#5bc0de',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { labels: { color: '#ddd' } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#aaa' }, grid: { color: '#555' } },
+                        y: { ticks: { color: '#aaa' }, grid: { color: '#555' }, title: { display: true, text: yLabel, color: '#aaa' } }
+                    }
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        // Datum-Feld auf heute setzen
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+        // Workout speichern
+        document.getElementById('workout-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const workout = {
+                exercise: document.getElementById('exercise').value.trim(),
+                sets: parseInt(document.getElementById('sets').value),
+                reps: parseInt(document.getElementById('reps').value),
+                weight: parseFloat(document.getElementById('weight').value) || null,
+                date: document.getElementById('date').value
+            };
+            const workouts = loadWorkouts();
+            workouts.push(workout);
+            saveWorkouts(workouts);
+            this.reset();
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            const feedback = document.getElementById('save-feedback');
+            feedback.style.display = 'inline';
+            setTimeout(() => feedback.style.display = 'none', 2000);
+            renderHistory();
+            updateExerciseSelect();
+            renderChart();
+        });
+
+        // Einzelnes Workout löschen
+        document.getElementById('history-body').addEventListener('click', function(e) {
+            if (e.target.matches('button[data-index]')) {
+                const idx = parseInt(e.target.getAttribute('data-index'));
+                const workouts = loadWorkouts();
+                workouts.splice(idx, 1);
+                saveWorkouts(workouts);
+                renderHistory();
+                updateExerciseSelect();
+                renderChart();
+            }
+        });
+
+        // Alle löschen
+        document.getElementById('clear-all').addEventListener('click', function() {
+            if (confirm('Alle Workouts wirklich löschen?')) {
+                saveWorkouts([]);
+                renderHistory();
+                updateExerciseSelect();
+                renderChart();
+            }
+        });
+
+        // Chart aktualisieren bei Auswahl
+        document.getElementById('chart-exercise').addEventListener('change', renderChart);
+        document.getElementById('chart-metric').addEventListener('change', renderChart);
+
+        // Initial rendern
+        renderHistory();
+        updateExerciseSelect();
+    </script>
+</body>
+</html>
