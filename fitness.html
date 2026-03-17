@@ -87,6 +87,7 @@
         <li><a data-toggle="tab" href="#tab-calendar">Kalender</a></li>
         <li><a data-toggle="tab" href="#tab-stats">Statistiken</a></li>
         <li><a data-toggle="tab" href="#tab-records">Rekorde</a></li>
+        <li><a data-toggle="tab" href="#tab-import">Mi Import</a></li>
         <li><a data-toggle="tab" href="#tab-settings">Sportarten</a></li>
     </ul>
 
@@ -288,6 +289,98 @@
                 <div class="panel-heading"><strong>Pers&ouml;nliche Rekorde</strong></div>
                 <div class="panel-body" id="pr-list">
                     <div class="no-data">Noch keine Rekorde vorhanden.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: MI FITNESS IMPORT ==================== -->
+        <div id="tab-import" class="tab-pane">
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>Mi Fitness CSV-Import</strong></div>
+                <div class="panel-body">
+                    <div style="background:#3a3a3a; border-radius:4px; padding:12px; margin-bottom:15px; font-size:13px; color:#aaa;">
+                        <strong style="color:#fff;">So exportierst du deine Mi Fitness Workout-Daten:</strong><br>
+                        1. Besuche <strong>account.xiaomi.com</strong> &rarr; Datenschutz &rarr; Daten verwalten &rarr; Exportieren<br>
+                        2. ZIP entpacken &rarr; Ordner <code style="background:#555; padding:1px 4px; border-radius:2px;">SPORT</code> &rarr; CSV-Datei hier hochladen
+                    </div>
+
+                    <!-- Step 1: File Upload -->
+                    <div id="import-step-1">
+                        <div class="form-group">
+                            <label>Mi Fitness SPORT CSV-Datei ausw&auml;hlen</label>
+                            <input type="file" id="import-file" accept=".csv,.txt" class="form-control" style="padding:5px; background:#555; color:#eee; border-color:#666;">
+                        </div>
+                        <button class="btn btn-info" id="btn-parse-csv">Datei analysieren</button>
+                    </div>
+
+                    <!-- Step 2: Column Mapping -->
+                    <div id="import-step-2" style="display:none;">
+                        <hr style="border-color:#555;">
+                        <h4 style="color:#fff;">Spalten zuordnen</h4>
+                        <p style="color:#aaa; font-size:13px;"><span id="import-row-count">0</span> Eintr&auml;ge gefunden. Weise die CSV-Spalten den Feldern zu:</p>
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Datum-Spalte *</label>
+                                    <select class="form-control" id="map-date"></select>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Sportart-Spalte</label>
+                                    <select class="form-control" id="map-sport"></select>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Dauer-Spalte</label>
+                                    <select class="form-control" id="map-duration"></select>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Distanz-Spalte</label>
+                                    <select class="form-control" id="map-distance"></select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Dauer-Einheit</label>
+                                    <select class="form-control" id="map-duration-unit">
+                                        <option value="seconds">Sekunden</option>
+                                        <option value="minutes">Minuten</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Distanz-Einheit</label>
+                                    <select class="form-control" id="map-distance-unit">
+                                        <option value="meters">Meter</option>
+                                        <option value="km">Kilometer</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-group">
+                                    <label>Standard-Sportart (falls nicht erkannt)</label>
+                                    <select class="form-control" id="map-default-sport"></select>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 style="color:#fff; margin-top:5px;">Vorschau (erste 5 Zeilen)</h4>
+                        <div style="overflow-x:auto; margin-bottom:15px;">
+                            <table class="table table-striped" id="import-preview-table" style="font-size:12px;">
+                                <thead><tr id="import-preview-head"></tr></thead>
+                                <tbody id="import-preview-body"></tbody>
+                            </table>
+                        </div>
+                        <button class="btn btn-success" id="btn-do-import">Importieren</button>
+                        <button class="btn btn-default" id="btn-import-reset" style="margin-left:8px;">Zur&uuml;cksetzen</button>
+                        <span id="import-feedback" class="text-success" style="margin-left:10px; display:none;"></span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1298,6 +1391,228 @@
             showFeedback('sport-feedback');
             renderSportsList();
             populateSportSelects();
+        });
+
+        // ==================== TAB: MI FITNESS IMPORT ====================
+        const MI_SPORT_TYPES = {
+            '1': 'laufen', '2': 'laufen', '3': 'laufen', '4': 'laufen', '9': 'laufen',
+            '5': 'radfahren', '6': 'radfahren', '7': 'radfahren',
+            '8': 'yoga', '10': 'klettern',
+            'outdoor running': 'laufen', 'indoor running': 'laufen', 'running': 'laufen',
+            'treadmill': 'laufen', 'walking': 'laufen', 'hiking': 'laufen',
+            'outdoor cycling': 'radfahren', 'indoor cycling': 'radfahren', 'cycling': 'radfahren',
+            'yoga': 'yoga', 'football': 'fussball', 'soccer': 'fussball', 'climbing': 'klettern',
+            'laufen': 'laufen', 'radfahren': 'radfahren', 'klettern': 'klettern'
+        };
+
+        const FIELD_ALIASES = {
+            date: ['date', 'starttime', 'start_time', 'starttime', 'datum', 'datetime', 'time', 'start'],
+            sport: ['sporttype', 'sport_type', 'sport', 'type', 'activity', 'sportart', 'activity_type', 'workout_type'],
+            duration: ['totaltime', 'total_time', 'duration', 'dauer', 'elapsed_time', 'total_duration', 'duration_s', 'time_s'],
+            distance: ['totaldistance', 'total_distance', 'distance', 'distanz', 'distance_m', 'distance_km', 'total_distance_m']
+        };
+
+        let parsedCSVHeaders = [];
+        let parsedCSVRows = [];
+
+        function parseCSV(text) {
+            const firstLine = text.split('\n')[0];
+            const delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return { headers: [], rows: [] };
+
+            function parseLine(line) {
+                const result = [];
+                let current = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') { inQuotes = !inQuotes; }
+                    else if (ch === delim && !inQuotes) { result.push(current.trim()); current = ''; }
+                    else { current += ch; }
+                }
+                result.push(current.trim());
+                return result;
+            }
+
+            const headers = parseLine(lines[0]).map(h => h.replace(/^\uFEFF/, '').replace(/^"|"$/g, ''));
+            const rows = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                const vals = parseLine(lines[i]);
+                const row = {};
+                headers.forEach((h, idx) => { row[h] = vals[idx] !== undefined ? vals[idx] : ''; });
+                rows.push(row);
+            }
+            return { headers, rows };
+        }
+
+        function autoDetectColumn(headers, aliases) {
+            const lower = headers.map(h => h.toLowerCase().replace(/[_\s\-]/g, ''));
+            for (const alias of aliases) {
+                const clean = alias.replace(/[_\s\-]/g, '');
+                const idx = lower.indexOf(clean);
+                if (idx !== -1) return headers[idx];
+            }
+            return '';
+        }
+
+        function populateMappingSelects(headers) {
+            const noneOpt = '<option value="">-- Nicht vorhanden --</option>';
+            ['map-date', 'map-sport', 'map-duration', 'map-distance'].forEach(id => {
+                const sel = document.getElementById(id);
+                sel.innerHTML = noneOpt;
+                headers.forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h; opt.textContent = h;
+                    sel.appendChild(opt);
+                });
+            });
+
+            document.getElementById('map-date').value = autoDetectColumn(headers, FIELD_ALIASES.date);
+            document.getElementById('map-sport').value = autoDetectColumn(headers, FIELD_ALIASES.sport);
+            const durCol = autoDetectColumn(headers, FIELD_ALIASES.duration);
+            document.getElementById('map-duration').value = durCol;
+            const distCol = autoDetectColumn(headers, FIELD_ALIASES.distance);
+            document.getElementById('map-distance').value = distCol;
+
+            if (durCol && parsedCSVRows.length > 0) {
+                const sample = parseFloat(parsedCSVRows[0][durCol]);
+                document.getElementById('map-duration-unit').value =
+                    (sample > 240 || durCol.toLowerCase().includes('_s') || durCol.toLowerCase() === 'totaltime') ? 'seconds' : 'minutes';
+            }
+
+            if (distCol && parsedCSVRows.length > 0) {
+                const sample = parseFloat(parsedCSVRows[0][distCol]);
+                document.getElementById('map-distance-unit').value = (sample > 100) ? 'meters' : 'km';
+            }
+
+            const defSel = document.getElementById('map-default-sport');
+            defSel.innerHTML = '';
+            getSports().forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id; opt.textContent = s.name;
+                defSel.appendChild(opt);
+            });
+        }
+
+        function extractImportRow(row) {
+            const dateCol = document.getElementById('map-date').value;
+            const sportCol = document.getElementById('map-sport').value;
+            const durCol = document.getElementById('map-duration').value;
+            const distCol = document.getElementById('map-distance').value;
+            const durUnit = document.getElementById('map-duration-unit').value;
+            const distUnit = document.getElementById('map-distance-unit').value;
+            const defaultSport = document.getElementById('map-default-sport').value;
+
+            let date = '';
+            if (dateCol && row[dateCol]) {
+                const raw = row[dateCol].trim();
+                const m1 = raw.match(/(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+                if (m1) { date = `${m1[1]}-${m1[2].padStart(2,'0')}-${m1[3].padStart(2,'0')}`; }
+                else {
+                    const m2 = raw.match(/(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})/);
+                    if (m2) date = `${m2[3]}-${m2[2].padStart(2,'0')}-${m2[1].padStart(2,'0')}`;
+                }
+            }
+
+            let sport = defaultSport;
+            if (sportCol && row[sportCol]) {
+                const rawSport = row[sportCol].trim().toLowerCase();
+                sport = MI_SPORT_TYPES[rawSport] || defaultSport;
+            }
+
+            let duration = null;
+            if (durCol && row[durCol]) {
+                let val = parseFloat(row[durCol]);
+                if (!isNaN(val) && val > 0) {
+                    if (durUnit === 'seconds') val = Math.round(val / 60);
+                    duration = val;
+                }
+            }
+
+            let distance = null;
+            if (distCol && row[distCol]) {
+                let val = parseFloat(row[distCol]);
+                if (!isNaN(val) && val > 0) {
+                    if (distUnit === 'meters') val = +(val / 1000).toFixed(2);
+                    distance = val;
+                }
+            }
+
+            return { date, sport, duration, distance };
+        }
+
+        function renderImportPreview() {
+            const head = document.getElementById('import-preview-head');
+            const body = document.getElementById('import-preview-body');
+            head.innerHTML = '<th>Datum</th><th>Sportart</th><th>Dauer (min)</th><th>Distanz (km)</th>';
+            body.innerHTML = '';
+            parsedCSVRows.slice(0, 5).forEach(row => {
+                const { date, sport, duration, distance } = extractImportRow(row);
+                const sportObj = getSportById(sport);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${esc(date || '-')}</td><td>${esc(sportObj ? sportObj.name : sport)}</td><td>${duration !== null ? duration : '-'}</td><td>${distance !== null ? distance : '-'}</td>`;
+                body.appendChild(tr);
+            });
+        }
+
+        document.getElementById('btn-parse-csv').addEventListener('click', function() {
+            const file = document.getElementById('import-file').files[0];
+            if (!file) return alert('Bitte eine CSV-Datei ausw\u00e4hlen.');
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const { headers, rows } = parseCSV(e.target.result);
+                if (headers.length === 0) return alert('Datei konnte nicht gelesen werden.');
+                parsedCSVHeaders = headers;
+                parsedCSVRows = rows;
+                document.getElementById('import-row-count').textContent = rows.length;
+                populateMappingSelects(headers);
+                renderImportPreview();
+                document.getElementById('import-step-2').style.display = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        ['map-date','map-sport','map-duration','map-distance','map-duration-unit','map-distance-unit','map-default-sport'].forEach(id => {
+            document.getElementById(id).addEventListener('change', renderImportPreview);
+        });
+
+        document.getElementById('btn-do-import').addEventListener('click', function() {
+            if (!document.getElementById('map-date').value) return alert('Bitte die Datum-Spalte zuordnen.');
+            const workouts = load(KEYS.workouts);
+            let imported = 0, skipped = 0;
+            parsedCSVRows.forEach(row => {
+                const { date, sport, duration, distance } = extractImportRow(row);
+                if (!date) { skipped++; return; }
+                const isDuplicate = workouts.some(w =>
+                    w.date === date && w.sport === sport &&
+                    (duration === null || w.duration === duration)
+                );
+                if (isDuplicate) { skipped++; return; }
+                const entry = { sport, date };
+                if (duration !== null) entry.duration = duration;
+                if (distance !== null) {
+                    entry.distance = distance;
+                    if (sport === 'laufen' && distance && duration) entry.pace = paceFromDistTime(distance, duration);
+                    if (sport === 'radfahren' && distance && duration) entry.speed = speedFromDistTime(distance, duration);
+                }
+                workouts.push(entry);
+                imported++;
+            });
+            save(KEYS.workouts, workouts);
+            renderHistory();
+            const fb = document.getElementById('import-feedback');
+            fb.textContent = `\u2713 ${imported} importiert, ${skipped} \u00fcbersprungen`;
+            fb.style.display = 'inline';
+            setTimeout(() => fb.style.display = 'none', 5000);
+        });
+
+        document.getElementById('btn-import-reset').addEventListener('click', function() {
+            document.getElementById('import-step-2').style.display = 'none';
+            document.getElementById('import-file').value = '';
+            parsedCSVHeaders = [];
+            parsedCSVRows = [];
         });
 
         // ==================== TAB CHANGE EVENTS ====================
