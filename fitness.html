@@ -293,13 +293,17 @@
                 <div class="panel-heading"><strong>Neuen Rekord hinzuf&uuml;gen</strong></div>
                 <div class="panel-body">
                     <div class="form-group">
+                        <label>Sportart</label>
+                        <select class="form-control" id="new-record-sport"></select>
+                    </div>
+                    <div class="form-group" id="new-record-type-row" style="display:none;">
                         <label>Typ</label>
                         <select class="form-control" id="new-record-type">
                             <option value="exercise_reps">&Uuml;bung (max. Wiederholungen)</option>
-                            <option value="run_time">Lauf-Distanz (beste Zeit)</option>
+                            <option value="run_time">Distanz (beste Zeit)</option>
                         </select>
                     </div>
-                    <div class="form-group" id="new-record-exercise-row">
+                    <div class="form-group" id="new-record-exercise-row" style="display:none;">
                         <label>&Uuml;bungsname</label>
                         <input type="text" class="form-control" id="new-record-exercise" placeholder="z.B. Muscle-Ups">
                     </div>
@@ -469,19 +473,32 @@
         };
 
         const DEFAULT_RECORD_DEFS = [
-            { id: 'pull_ups',     type: 'exercise_reps', name: 'Pull-Ups',     exercise: 'Pull-Ups',     builtin: true },
-            { id: 'dips',         type: 'exercise_reps', name: 'Dips',         exercise: 'Dips',         builtin: true },
-            { id: 'push_ups',     type: 'exercise_reps', name: 'Push-Ups',     exercise: 'Push-Ups',     builtin: true },
-            { id: 'toes_to_bar',  type: 'exercise_reps', name: 'Toes to Bar',  exercise: 'Toes to Bar',  builtin: true },
-            { id: 'squats',       type: 'exercise_reps', name: 'Squats',       exercise: 'Squats',       builtin: true },
-            { id: 'run_10km',     type: 'run_time', name: '10-km-Lauf',    distanceKm: 10,       builtin: true },
-            { id: 'run_half',     type: 'run_time', name: 'Halbmarathon',  distanceKm: 21.0975,  builtin: true },
-            { id: 'run_marathon', type: 'run_time', name: 'Marathon',      distanceKm: 42.195,   builtin: true }
+            { id: 'pull_ups',     type: 'exercise_reps', name: 'Pull-Ups',     exercise: 'Pull-Ups',     sport: 'calisthenics', builtin: true },
+            { id: 'dips',         type: 'exercise_reps', name: 'Dips',         exercise: 'Dips',         sport: 'calisthenics', builtin: true },
+            { id: 'push_ups',     type: 'exercise_reps', name: 'Push-Ups',     exercise: 'Push-Ups',     sport: 'calisthenics', builtin: true },
+            { id: 'toes_to_bar',  type: 'exercise_reps', name: 'Toes to Bar',  exercise: 'Toes to Bar',  sport: 'calisthenics', builtin: true },
+            { id: 'squats',       type: 'exercise_reps', name: 'Squats',       exercise: 'Squats',       sport: 'calisthenics', builtin: true },
+            { id: 'run_10km',     type: 'run_time', name: '10-km-Lauf',    distanceKm: 10,       sport: 'laufen', builtin: true },
+            { id: 'run_half',     type: 'run_time', name: 'Halbmarathon',  distanceKm: 21.0975,  sport: 'laufen', builtin: true },
+            { id: 'run_marathon', type: 'run_time', name: 'Marathon',      distanceKm: 42.195,   sport: 'laufen', builtin: true }
         ];
 
         function getRecordDefs() {
             const saved = JSON.parse(localStorage.getItem(KEYS.recordDefs) || 'null');
-            if (saved) return saved;
+            if (saved) {
+                // Migration: sport-Feld zu bestehenden Einträgen hinzufügen
+                const builtinMap = {};
+                DEFAULT_RECORD_DEFS.forEach(d => builtinMap[d.id] = d);
+                let changed = false;
+                saved.forEach(d => {
+                    if (d.builtin && !d.sport && builtinMap[d.id]) {
+                        d.sport = builtinMap[d.id].sport;
+                        changed = true;
+                    }
+                });
+                if (changed) localStorage.setItem(KEYS.recordDefs, JSON.stringify(saved));
+                return saved;
+            }
             localStorage.setItem(KEYS.recordDefs, JSON.stringify(DEFAULT_RECORD_DEFS));
             return DEFAULT_RECORD_DEFS;
         }
@@ -1308,18 +1325,6 @@
 
             container.innerHTML = '';
 
-            // Group by type
-            const exerciseDefs = defs.filter(d => d.type === 'exercise_reps');
-            const runDefs = defs.filter(d => d.type === 'run_time');
-
-            function makeSection(title, items) {
-                const h = document.createElement('div');
-                h.style.cssText = 'padding:8px 12px; background:#3a3a3a; font-weight:bold; color:#aaa; font-size:12px; text-transform:uppercase; letter-spacing:1px;';
-                h.textContent = title;
-                container.appendChild(h);
-                items.forEach(item => container.appendChild(item));
-            }
-
             function makeRow(def, valueHtml, dateStr) {
                 const div = document.createElement('div');
                 div.className = 'pr-list-item';
@@ -1331,25 +1336,39 @@
                 return div;
             }
 
-            // Exercise rows
-            const exRows = exerciseDefs.map(def => {
-                const matches = workouts.filter(w => w.exercise && w.exercise.toLowerCase() === def.exercise.toLowerCase() && w.reps);
-                const best = matches.reduce((b, w) => (!b || (w.reps || 0) > (b.reps || 0)) ? w : b, null);
-                const valHtml = best ? `<span class="pr-badge">${best.reps} Wdh</span>` : '<span style="color:#666;">--</span>';
-                return makeRow(def, valHtml, best ? fmtDate(best.date) : null);
-            });
+            function calcRow(def) {
+                if (def.type === 'exercise_reps') {
+                    const matches = workouts.filter(w => w.sport === def.sport && w.exercise && w.exercise.toLowerCase() === def.exercise.toLowerCase() && w.reps);
+                    const best = matches.reduce((b, w) => (!b || (w.reps || 0) > (b.reps || 0)) ? w : b, null);
+                    const valHtml = best ? `<span class="pr-badge">${best.reps} Wdh</span>` : '<span style="color:#666;">--</span>';
+                    return makeRow(def, valHtml, best ? fmtDate(best.date) : null);
+                }
+                if (def.type === 'run_time') {
+                    const tol = def.distanceKm * 0.15;
+                    const matches = workouts.filter(w => w.sport === def.sport && w.distance && w.duration && Math.abs(w.distance - def.distanceKm) <= tol);
+                    const best = matches.reduce((b, w) => (!b || (w.duration / w.distance) < (b.duration / b.distance)) ? w : b, null);
+                    const valHtml = best ? `<span class="pr-badge">${fmtDuration(best.duration)}</span>` : '<span style="color:#666;">--</span>';
+                    return makeRow(def, valHtml, best ? fmtDate(best.date) : null);
+                }
+                return makeRow(def, '<span style="color:#666;">--</span>', null);
+            }
 
-            // Run rows
-            const runRows = runDefs.map(def => {
-                const tol = def.distanceKm * 0.15;
-                const matches = workouts.filter(w => w.sport === 'laufen' && w.distance && w.duration && Math.abs(w.distance - def.distanceKm) <= tol);
-                const best = matches.reduce((b, w) => (!b || (w.duration / w.distance) < (b.duration / b.distance)) ? w : b, null);
-                const valHtml = best ? `<span class="pr-badge">${fmtDuration(best.duration)}</span>` : '<span style="color:#666;">--</span>';
-                return makeRow(def, valHtml, best ? fmtDate(best.date) : null);
-            });
+            // Gruppierung nach Sportart
+            const sportOrder = [...new Set(defs.map(d => d.sport || 'other'))];
+            sportOrder.forEach(sportId => {
+                const sport = getSportById(sportId);
+                const sportName = sport ? sport.name : sportId;
+                const sportColor = sport ? sport.color : '#888';
 
-            makeSection('Übungen', exRows);
-            makeSection('Laufen', runRows);
+                const header = document.createElement('div');
+                header.style.cssText = 'padding:8px 12px; background:#3a3a3a; font-weight:bold; color:#aaa; font-size:12px; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px;';
+                header.innerHTML = `<span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${sportColor};"></span>${esc(sportName)}`;
+                container.appendChild(header);
+
+                defs.filter(d => (d.sport || 'other') === sportId).forEach(def => {
+                    container.appendChild(calcRow(def));
+                });
+            });
 
             container.addEventListener('click', function(e) {
                 const btn = e.target.closest('[data-del-record]');
@@ -1358,7 +1377,6 @@
                 saveRecordDefs(getRecordDefs().filter(d => d.id !== id));
                 renderPRs();
             }, { once: true });
-
         }
 
         // ==================== TAB: SPORTARTEN ====================
@@ -1393,26 +1411,60 @@
         }
 
         // ==================== TAB: REKORDE – Neuer Rekord ====================
-        document.getElementById('new-record-type').addEventListener('change', function() {
-            const isRun = this.value === 'run_time';
-            document.getElementById('new-record-exercise-row').style.display = isRun ? 'none' : '';
-            document.getElementById('new-record-distance-row').style.display = isRun ? '' : 'none';
-        });
+        function populateRecordSportSelect() {
+            const sel = document.getElementById('new-record-sport');
+            const sports = getSports();
+            sel.innerHTML = '<option value="">-- Sportart wählen --</option>';
+            sports.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = s.name;
+                sel.appendChild(opt);
+            });
+            updateRecordFormFields();
+        }
+
+        function updateRecordFormFields() {
+            const sportId = document.getElementById('new-record-sport').value;
+            const sport = getSportById(sportId);
+            const hasExercise = sport && sport.fields.includes('exercise');
+            const hasDistance = sport && sport.fields.includes('distance');
+
+            document.getElementById('new-record-type-row').style.display = (hasExercise && hasDistance) ? '' : 'none';
+            if (hasExercise && hasDistance) {
+                const type = document.getElementById('new-record-type').value;
+                document.getElementById('new-record-exercise-row').style.display = type === 'exercise_reps' ? '' : 'none';
+                document.getElementById('new-record-distance-row').style.display = type === 'run_time' ? '' : 'none';
+            } else {
+                document.getElementById('new-record-exercise-row').style.display = hasExercise ? '' : 'none';
+                document.getElementById('new-record-distance-row').style.display = hasDistance ? '' : 'none';
+            }
+        }
+
+        document.getElementById('new-record-sport').addEventListener('change', updateRecordFormFields);
+        document.getElementById('new-record-type').addEventListener('change', updateRecordFormFields);
 
         document.getElementById('btn-add-record').addEventListener('click', function() {
-            const type = document.getElementById('new-record-type').value;
+            const sportId = document.getElementById('new-record-sport').value;
+            if (!sportId) return alert('Bitte Sportart wählen.');
+            const sport = getSportById(sportId);
+            const hasExercise = sport && sport.fields.includes('exercise');
+            const hasDistance = sport && sport.fields.includes('distance');
+            const typeSel = document.getElementById('new-record-type').value;
+            const type = (hasExercise && hasDistance) ? typeSel : (hasExercise ? 'exercise_reps' : 'run_time');
+
             let def;
             if (type === 'exercise_reps') {
                 const ex = document.getElementById('new-record-exercise').value.trim();
                 if (!ex) return alert('Bitte Übungsname eingeben.');
                 const id = 'ex_' + ex.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now();
-                def = { id, type: 'exercise_reps', name: ex, exercise: ex, builtin: false };
+                def = { id, type: 'exercise_reps', name: ex, exercise: ex, sport: sportId, builtin: false };
                 document.getElementById('new-record-exercise').value = '';
             } else {
                 const km = parseFloat(document.getElementById('new-record-distance').value);
                 if (!km || km <= 0) return alert('Bitte gültige Distanz eingeben.');
                 const id = 'run_' + String(km).replace('.', '_') + '_' + Date.now();
-                def = { id, type: 'run_time', name: km + '-km-Lauf', distanceKm: km, builtin: false };
+                def = { id, type: 'run_time', name: km + '-km-Lauf', distanceKm: km, sport: sportId, builtin: false };
                 document.getElementById('new-record-distance').value = '';
             }
             const defs = getRecordDefs();
@@ -1672,7 +1724,7 @@
             const target = $(e.target).attr('href');
             if (target === '#tab-calendar') { renderCalendar(); }
             if (target === '#tab-stats') { updateChartOptions(); renderMainChart(); renderRPEChart(); }
-            if (target === '#tab-records') { renderPRs(); }
+            if (target === '#tab-records') { renderPRs(); populateRecordSportSelect(); }
             if (target === '#tab-settings') { renderSportsList(); }
             if (target === '#tab-templates') { renderTemplateList(); }
         });
